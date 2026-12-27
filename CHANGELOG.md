@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4 — 2026-12-27
 
 - **Added:** OpenAPI 3.2 documents, on `rasuvaeff/openapi-contract` ^0.20. The
   `query` operation of a path and those under `additionalOperations` can be
