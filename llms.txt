@@ -85,13 +85,16 @@ $server = $factory->create([], [$configurator]);  // ServerConfiguratorInterface
   call, provider failure is fail-closed, raw MCP secrets are never passed.
 - Unknown operationId => `UnknownOperationException` at build time.
 - Non-GET operation with `safeMethodsOnly` => `UnsafeOperationException`
-  at build time.
+  at build time; `QUERY` counts as non-GET.
+- OpenAPI 3.0, 3.1 and 3.2 documents. From 3.2 the `query` field of a path and
+  `additionalOperations` are operations (the method is sent as spelled there);
+  before 3.2 both are ignored as unknown fields.
 - A path and a query parameter sharing one name, or a parameter named
   `body` alongside a request body => `InvalidSpecException` at build time
   (tool arguments are keyed by name only).
 - URL parameters must have explicit scalar `string`/`integer`/`number`/`boolean`
   schemas (an empty schema defaults to string) and standard serialization
-  (`simple` path, `form` query). Header/cookie parameters, external/non-scalar
+  (`simple` path, `form` query). Header/cookie/querystring parameters, external/non-scalar
   schemas, custom style/explode and allowReserved=true =>
   `InvalidSpecException` when selected. Put fixed upstream headers in
   `HttpOperationExecutor::defaultHeaders`; use a custom tool for richer input.

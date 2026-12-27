@@ -29,7 +29,7 @@ final class GeneratedCalls
         $string = ['type' => 'string', 'minLength' => 1, 'maxLength' => 12];
 
         return [
-            'openapi' => '3.1.0',
+            'openapi' => '3.2.0',
             'info' => ['title' => 'Generated API', 'version' => '1.0.0'],
             'servers' => [['url' => 'https://api.test']],
             'paths' => [
@@ -62,6 +62,16 @@ final class GeneratedCalls
                         'operationId' => 'createItem',
                         'requestBody' => ['required' => true, 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Item']]]],
                         'responses' => ['201' => ['description' => 'Created']],
+                    ],
+                    'query' => [
+                        'operationId' => 'searchItems',
+                        'parameters' => [['name' => 'limit', 'in' => 'query', 'schema' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100]]],
+                        'requestBody' => ['required' => true, 'content' => ['application/json' => ['schema' => [
+                            'type' => 'object',
+                            'required' => ['state'],
+                            'properties' => ['state' => ['type' => 'string', 'enum' => ['new', 'old']], 'title' => $string],
+                        ]]]],
+                        'responses' => ['200' => ['description' => 'Items']],
                     ],
                 ],
             ],
@@ -101,6 +111,7 @@ final class GeneratedCalls
             [2, (new RequestCaseArbitrary())->forOperation(self::contract()->operation('getNote'))],
             [3, (new RequestCaseArbitrary())->forOperation(self::contract()->operation('findItems'))],
             [3, (new RequestCaseArbitrary())->forOperation(self::contract()->operation('createItem'))],
+            [2, (new RequestCaseArbitrary())->forOperation(self::contract()->operation('searchItems'))],
         ])];
     }
 
@@ -111,7 +122,7 @@ final class GeneratedCalls
     {
         $choices = [];
 
-        foreach (['getNote', 'findItems', 'createItem'] as $operationId) {
+        foreach (['getNote', 'findItems', 'createItem', 'searchItems'] as $operationId) {
             foreach ((new NegativeRequestCaseArbitrary())->categoriesForOperation(self::contract()->operation($operationId)) as $category => $arbitrary) {
                 if (!in_array($category, self::TRANSPORT_MISUSE, strict: true)) {
                     $choices[] = [1, $arbitrary];

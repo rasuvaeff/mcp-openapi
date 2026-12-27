@@ -1097,7 +1097,7 @@ final class SpecIndexTest
     }
 
     #[DataProvider('unsupportedVersionProvider')]
-    public function onlyOpenApi30And31AreBridged(array $version): void
+    public function otherVersionsAreNotBridged(array $version): void
     {
         $index = new SpecIndex($version + ['paths' => ['/x' => ['get' => ['operationId' => 'op']]]]);
 
@@ -1110,7 +1110,96 @@ final class SpecIndexTest
     {
         yield 'missing' => [[]];
         yield 'swagger 2' => [['swagger' => '2.0']];
-        yield '3.2' => [['openapi' => '3.2.0']];
+        yield '3.3' => [['openapi' => '3.3.0']];
+        yield '3.2 without a patch' => [['openapi' => '3.2']];
+    }
+
+    public function openApi32MethodsAreBridged(): void
+    {
+        $servers = ['not' => 'a list'];
+        $operation = static fn(string $id): array => ['operationId' => $id, 'servers' => $servers, 'security' => [['nowhere' => []]]];
+        $index = new SpecIndex(['openapi' => '3.2.0', 'paths' => ['/x' => [
+            'get' => $operation('list'),
+            'query' => $operation('search') + ['requestBody' => ['required' => true, 'content' => ['application/json' => ['schema' => ['type' => 'object']]]]],
+            'additionalOperations' => ['BROKEN' => 'not-an-operation', 'COPY' => $operation('copy'), 'purge' => $operation('purge')],
+        ]]]);
+        $selected = $index->select(['list', 'search', 'copy', 'purge']);
+
+        Assert::same(array_map(static fn(Operation $operation): string => $operation->method, $selected), ['list' => 'GET', 'search' => 'QUERY', 'copy' => 'COPY', 'purge' => 'purge']);
+        Assert::same($selected['search']->requestBodySchema, ['type' => 'object']);
+        Assert::true($selected['search']->requestBodyRequired);
+    }
+
+    /** Before 3.2 both are unknown fields, whatever they hold. */
+    #[DataProvider('olderVersionProvider')]
+    public function openApi32FieldsAreNotOperationsBeforeIt(string $version): void
+    {
+        $index = new SpecIndex(['openapi' => $version, 'paths' => ['/x' => [
+            'get' => ['operationId' => 'list'],
+            'query' => ['operationId' => 'search'],
+            'additionalOperations' => ['COPY' => ['operationId' => 'copy']],
+        ]]]);
+
+        Assert::same($index->get('list')->method, 'GET');
+
+        Expect::exception(UnknownOperationException::class)->withMessageContaining('known operations: list');
+
+        $index->select(['search', 'copy']);
+    }
+
+    public static function olderVersionProvider(): iterable
+    {
+        yield '3.0' => ['3.0.3'];
+        yield '3.1' => ['3.1.0'];
+    }
+
+    public function aDuplicateIdAcrossOpenApi32MethodsIsRefused(): void
+    {
+        Expect::exception(InvalidSpecException::class)
+            ->withMessageContaining('Duplicate operationId "op" for QUERY /x and COPY /x');
+
+        new SpecIndex(['openapi' => '3.2.0', 'paths' => ['/x' => [
+            'query' => ['operationId' => 'op'],
+            'additionalOperations' => ['COPY' => ['operationId' => 'op']],
+        ]]]);
+    }
+
+    /** `get` under `additionalOperations` would be a second, differently spelled GET. */
+    public function anAdditionalOperationCannotRespellAMethodWithAField(): void
+    {
+        $index = new SpecIndex(['openapi' => '3.2.0', 'paths' => ['/x' => ['additionalOperations' => ['get' => ['operationId' => 'op']]]]]);
+
+        Expect::exception(InvalidSpecException::class)->withMessageContaining('must not declare "get"');
+
+        $index->get('op');
+    }
+
+    public function anOperationWithoutAnIdDoesNotHideTheNextOnes(): void
+    {
+        $index = new SpecIndex(['openapi' => '3.2.0', 'paths' => ['/x' => [
+            'get' => ['summary' => 'no id'],
+            'post' => ['operationId' => ''],
+            'query' => ['operationId' => 'search'],
+        ]]]);
+
+        Assert::same($index->get('search')->method, 'QUERY');
+    }
+
+    public function aQuerystringParameterIsRefusedForItsOperationOnly(): void
+    {
+        $index = new SpecIndex(['openapi' => '3.2.0', 'paths' => ['/x' => [
+            'get' => ['operationId' => 'whole', 'parameters' => [
+                ['name' => 'filter', 'in' => 'querystring', 'content' => ['application/json' => ['schema' => ['type' => 'object']]]],
+            ]],
+            'post' => ['operationId' => 'plain'],
+        ]]]);
+
+        Assert::same($index->get('plain')->operationId, 'plain');
+
+        Expect::exception(InvalidSpecException::class)
+            ->withMessageContaining('Operation "whole" uses unsupported querystring parameter "filter"');
+
+        $index->get('whole');
     }
 
     public function summaryIsTheDescriptionWhenThereIsNone(): void

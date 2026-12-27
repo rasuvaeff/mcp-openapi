@@ -41,6 +41,12 @@ Or with Make: `make build`, `make cs-fix`, `make psalm`, `make test`,
   `webhooks`, security schemes) and projects compiled operations; it must not parse
   schemas or references. `LocalDefinitions` only undoes the compiler's `$defs`
   sharing so tool schemas stay readable to clients that do not follow references.
+- **`query` and `additionalOperations` are operations in an OpenAPI 3.2 document
+  only.** Before it they are unknown fields, and listing one would offer an
+  operation the contract does not compile. A method from `additionalOperations`
+  keeps its case. `safeMethodsOnly` compares with `GET` exactly: letting
+  `QUERY` through widens what a read-only bridge exposes and is the owner's
+  decision, not a follow-up fix.
 - **The two OpenAPI executors share `OperationRequestBuilder` and
   `OperationResponseDecoder` and must never grow transport-specific logic that
   the other one misses.** Everything a caller can observe before the send

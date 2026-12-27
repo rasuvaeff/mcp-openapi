@@ -1,7 +1,7 @@
 ---
 name: rasuvaeff-mcp-openapi
 description: >-
-  Serve allow-listed OpenAPI 3.0/3.1 operations as MCP tools with
+  Serve allow-listed OpenAPI 3.0/3.1/3.2 operations as MCP tools with
   rasuvaeff/mcp-openapi — OpenApiBridgeFactory, PSR-18 or in-process PSR-15
   execution, tool renames, OperationModifierInterface, dry run, delegated headers.
   Use when bridging an HTTP API to an MCP server, or debugging why an operation is
@@ -55,8 +55,8 @@ $server = (new McpServerFactory(container: $c, sessionStore: $store, name: 'api'
 The build fails with `InvalidSpecException`; change the document or drop the
 operation, do not work around the check:
 
-- not OpenAPI 3.0/3.1 JSON, over 10 MiB, or an external `$ref`;
-- header or cookie parameters, `deepObject` and other non-default serialization,
+- not OpenAPI 3.0/3.1/3.2 JSON, over 10 MiB, or an external `$ref`;
+- header, cookie or `in: querystring` parameters, `deepObject` and other non-default serialization,
   `allowReserved`, a parameter schema that is not a scalar (or a scalar array in
   query) or has no `type`;
 - a path parameter that is not `required: true`.

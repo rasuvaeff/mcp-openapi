@@ -180,6 +180,21 @@ final class OpenApiServerConfiguratorTest
         Assert::string($caught->getMessage())->contains('safe_methods_only');
     }
 
+    /** `QUERY` is safe by definition, but a read-only bridge admits `GET` and nothing else. */
+    public function safeMethodsOnlyRejectsQueryAndItIsNotHintedReadOnly(): void
+    {
+        $spec = ['openapi' => '3.2.0', 'paths' => ['/x' => ['query' => ['operationId' => 'search']]]];
+        $action = $this->action($this->client(), ['search'], spec: $spec);
+        $sessionId = $this->initialize($action)->getHeaderLine('Mcp-Session-Id');
+        $response = $this->post($action, ['jsonrpc' => '2.0', 'id' => 6, 'method' => 'tools/list'], $sessionId);
+
+        Assert::false(isset($this->decode($response)['result']['tools'][0]['annotations']));
+
+        Expect::exception(UnsafeOperationException::class)->withMessageContaining('Operation "search" uses QUERY');
+
+        $this->action($this->client(), ['search'], safeMethodsOnly: true, spec: $spec);
+    }
+
     public function safeMethodsOnlyStillExposesGetOperations(): void
     {
         $action = $this->action($this->client(), ['getBlogTags'], safeMethodsOnly: true);
@@ -809,11 +824,12 @@ final class OpenApiServerConfiguratorTest
         array $dryRunOperations = [],
         array $toolClasses = [],
         ?RequestFactoryInterface $requestFactory = null,
+        ?array $spec = null,
     ): McpAction {
         $factory = new Psr17Factory();
 
         $configurator = new OpenApiServerConfigurator(
-            spec: new SpecIndex(OpenApiFixture::spec()),
+            spec: new SpecIndex($spec ?? OpenApiFixture::spec()),
             executor: new HttpOperationExecutor(
                 httpClient: $client,
                 requestFactory: $requestFactory ?? $factory,
