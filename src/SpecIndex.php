@@ -24,6 +24,10 @@ final readonly class SpecIndex
 {
     private const array HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
+    /** What OpenAPI 3.2 adds to a Path Item; before it both are unknown fields. */
+    private const string QUERY = 'query';
+    private const string ADDITIONAL_OPERATIONS = 'additionalOperations';
+
     /**
      * Upper bound on the raw OpenAPI document accepted for decoding — a
      * remote spec endpoint must not be able to make indexing buffer an
@@ -54,6 +58,9 @@ final readonly class SpecIndex
             throw new InvalidSpecException('OpenAPI document has no paths');
         }
 
+        /** @var mixed $version */
+        $version = $spec['openapi'] ?? null;
+        $isOpenApi32 = is_string($version) && str_starts_with($version, '3.2.');
         $bridgeable = [];
         $declared = [];
         /** @var mixed $pathItem */
@@ -65,20 +72,18 @@ final readonly class SpecIndex
                 continue;
             }
 
-            $item = $this->bridgeableItem($pathItem);
+            [$item, $operations] = $this->bridgeableItem($pathItem, $isOpenApi32);
             $bridgeable[$path] = $item;
 
-            foreach (self::HTTP_METHODS as $method) {
-                /** @var mixed $operation */
-                $operation = $item[$method] ?? null;
+            foreach ($operations as $method => $operation) {
                 /** @var mixed $operationId */
-                $operationId = is_array($operation) ? $operation['operationId'] ?? null : null;
+                $operationId = $operation['operationId'] ?? null;
 
                 if (!is_string($operationId) || $operationId === '') {
                     continue;
                 }
 
-                $where = strtoupper($method) . ' ' . $path;
+                $where = $method . ' ' . $path;
 
                 if (isset($declared[$operationId])) {
                     throw new InvalidSpecException(sprintf('Duplicate operationId "%s" for %s and %s', $operationId, $declared[$operationId], $where));
@@ -215,33 +220,66 @@ final readonly class SpecIndex
     }
 
     /**
+     * The Path Item without what is not the bridge's business, and its
+     * operations by HTTP method.
+     *
      * @param array<array-key, mixed> $pathItem
      *
-     * @return array<array-key, mixed>
+     * @return array{array<array-key, mixed>, array<array-key, array<array-key, mixed>>}
      */
-    private function bridgeableItem(array $pathItem): array
+    private function bridgeableItem(array $pathItem, bool $isOpenApi32): array
     {
         unset($pathItem['servers']);
+        $operations = [];
 
-        foreach (self::HTTP_METHODS as $method) {
+        foreach ($isOpenApi32 ? [...self::HTTP_METHODS, self::QUERY] : self::HTTP_METHODS as $field) {
             /** @var mixed $operation */
-            $operation = $pathItem[$method] ?? null;
+            $operation = $pathItem[$field] ?? null;
 
             if (!is_array($operation)) {
-                unset($pathItem[$method]);
+                unset($pathItem[$field]);
 
                 continue;
             }
 
-            unset($operation['servers'], $operation['security']);
-
-            // a document may say nothing about responses: the bridge then has
-            // no output schema, it is not a reason to refuse the operation
-            $operation += ['responses' => ['default' => []]];
-            $pathItem[$method] = $operation;
+            $pathItem[$field] = $operations[strtoupper($field)] = $this->bridgeableOperation($operation);
         }
 
-        return $pathItem;
+        /** @var mixed $additional */
+        $additional = $pathItem[self::ADDITIONAL_OPERATIONS] ?? null;
+
+        if ($isOpenApi32 && is_array($additional)) {
+            /** @var mixed $operation */
+            foreach ($additional as $method => $operation) {
+                if (!is_array($operation)) {
+                    unset($additional[$method]);
+
+                    continue;
+                }
+
+                // a method is case-sensitive, so it stays as the document
+                // spells it; the contract refuses one that has its own field
+                $additional[$method] = $operations[$method] = $this->bridgeableOperation($operation);
+            }
+
+            $pathItem[self::ADDITIONAL_OPERATIONS] = $additional;
+        }
+
+        return [$pathItem, $operations];
+    }
+
+    /**
+     * @param array<array-key, mixed> $operation
+     *
+     * @return array<array-key, mixed>
+     */
+    private function bridgeableOperation(array $operation): array
+    {
+        unset($operation['servers'], $operation['security']);
+
+        // a document may say nothing about responses: the bridge then has
+        // no output schema, it is not a reason to refuse the operation
+        return $operation + ['responses' => ['default' => []]];
     }
 
     /**
@@ -253,6 +291,14 @@ final readonly class SpecIndex
         $parameters = [];
 
         foreach ($compiled->parameters as $parameter) {
+            if ($parameter['in'] === 'querystring') {
+                throw new InvalidSpecException(sprintf(
+                    'Operation "%s" uses unsupported querystring parameter "%s"; expose a custom tool',
+                    $operationId,
+                    $parameter['name'],
+                ));
+            }
+
             $parameters[] = [
                 'name' => $parameter['name'],
                 'in' => $parameter['in'],

@@ -81,10 +81,15 @@ handler самого приложения без сети; `httpClient` и `requ
 - параметры пути — скаляры, параметры query — скаляры или массивы скаляров;
 - параметры header и cookie, нестандартные `style`/`explode` (кроме массивов в
   query) и `allowReserved` отклоняются;
-- документ — OpenAPI 3.0 или 3.1, его компилирует
+- параметры `in: querystring` (OpenAPI 3.2) отклоняются;
+- документ — OpenAPI 3.0, 3.1 или 3.2, его компилирует
   [`rasuvaeff/openapi-contract`](https://github.com/rasuvaeff/openapi-contract);
   ссылки только локальные; `servers`, `security` и `webhooks` документа не читаются;
 - тело запроса только `application/json`; документ — JSON до 10 MiB.
+
+Из документа OpenAPI 3.2 подключаются также операция `query` и операции из
+`additionalOperations`. `safeMethodsOnly` по-прежнему разрешает только `GET` и
+отклоняет в том числе `QUERY`.
 
 ### Компоненты
 

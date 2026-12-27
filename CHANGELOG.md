@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Added:** OpenAPI 3.2 documents, on `rasuvaeff/openapi-contract` ^0.20. The
+  `query` operation of a path and those under `additionalOperations` can be
+  allow-listed; an operation with an `in: querystring` parameter is refused with
+  `InvalidSpecException`. `safeMethodsOnly` still allows `GET` only.
+
 ## 0.1.3 — 2026-11-25
 
 - **Added:** `OpenApiConfiguratorResolver`: the interpretation of the `openapi` params,

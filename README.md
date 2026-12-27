@@ -81,10 +81,15 @@ Checked when the server is built, for the allow-listed operations:
 - path parameters are scalars, query parameters are scalars or arrays of scalars;
 - header and cookie parameters, non-default `style`/`explode` (except for query
   arrays) and `allowReserved` are refused;
-- the document is OpenAPI 3.0 or 3.1, compiled by
+- `in: querystring` parameters (OpenAPI 3.2) are refused;
+- the document is OpenAPI 3.0, 3.1 or 3.2, compiled by
   [`rasuvaeff/openapi-contract`](https://github.com/rasuvaeff/openapi-contract);
   references must be local; its `servers`, `security` and `webhooks` are ignored;
 - only `application/json` request bodies; the document is JSON up to 10 MiB.
+
+From an OpenAPI 3.2 document the `query` operation of a path and those under
+`additionalOperations` are bridged too. `safeMethodsOnly` still allows `GET`
+only, `QUERY` included in what it refuses.
 
 ### Components
 

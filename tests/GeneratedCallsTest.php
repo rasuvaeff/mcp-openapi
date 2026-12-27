@@ -57,6 +57,7 @@ final class GeneratedCallsTest
         Classify::cover($case['operationKey'] === 'getNote', 'path values', 10.0);
         Classify::cover(isset($arguments['tags']), 'array query', 5.0);
         Classify::cover($case['body'] !== null, 'body', 15.0);
+        Classify::cover($case['operationKey'] === 'searchItems', 'QUERY', 5.0);
 
         Assert::same($this->inputErrors($operation, $arguments), []);
 
@@ -173,7 +174,7 @@ final class GeneratedCallsTest
     private function operation(string $operationId): Operation
     {
         if (self::$operations === []) {
-            self::$operations = (new SpecIndex(GeneratedCalls::document()))->select(['getNote', 'findItems', 'createItem']);
+            self::$operations = (new SpecIndex(GeneratedCalls::document()))->select(['getNote', 'findItems', 'createItem', 'searchItems']);
         }
 
         return self::$operations[$operationId];
