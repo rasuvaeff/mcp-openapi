@@ -85,11 +85,17 @@ Checked when the server is built, for the allow-listed operations:
 - the document is OpenAPI 3.0, 3.1 or 3.2, compiled by
   [`rasuvaeff/openapi-contract`](https://github.com/rasuvaeff/openapi-contract);
   references must be local; its `servers`, `security` and `webhooks` are ignored;
-- only `application/json` request bodies; the document is JSON up to 10 MiB.
+- only `application/json` request bodies: an operation that requires another one is
+  refused, an optional one is left out; the document is JSON up to 10 MiB.
 
 From an OpenAPI 3.2 document the `query` operation of a path and those under
 `additionalOperations` are bridged too. `safeMethodsOnly` still allows `GET`
 only, `QUERY` included in what it refuses.
+
+A response stream (JSON lines, `json-seq`, server-sent events) is returned as text,
+however many items it has. The bridge reads it to the end and always asks for
+`application/json`: `maxResponseBytes` limits its size, not its duration, so do
+not allow-list an operation whose stream never ends.
 
 ### Components
 

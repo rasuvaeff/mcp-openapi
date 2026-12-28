@@ -1202,6 +1202,53 @@ final class SpecIndexTest
         $index->get('whole');
     }
 
+    /** @param array<string, mixed> $content */
+    #[DataProvider('unsendableBodyProvider')]
+    public function aRequiredBodyWithoutJsonIsRefusedForItsOperationOnly(string $version, array $content, string $types): void
+    {
+        $index = new SpecIndex(['openapi' => $version, 'paths' => ['/x' => [
+            'post' => ['operationId' => 'send', 'requestBody' => ['required' => true, 'content' => $content]],
+            'put' => ['operationId' => 'optional', 'requestBody' => ['content' => $content]],
+        ]]]);
+
+        Assert::null($index->get('optional')->requestBodySchema);
+
+        Expect::exception(InvalidSpecException::class)
+            ->withMessage(sprintf('Operation "send" requires a request body of "%s", and only "application/json" is bridged; expose a custom tool', $types));
+
+        $index->get('send');
+    }
+
+    public static function unsendableBodyProvider(): iterable
+    {
+        $object = ['schema' => ['type' => 'object']];
+        yield 'a stream' => ['3.2.0', ['application/jsonl' => ['itemSchema' => ['type' => 'integer']]], 'application/jsonl'];
+        yield 'positional parts' => ['3.2.0', ['multipart/mixed' => ['itemSchema' => ['type' => 'integer']]], 'multipart/mixed'];
+        yield 'a form in 3.1' => ['3.1.0', ['multipart/form-data' => $object, 'application/x-www-form-urlencoded' => $object], 'multipart/form-data", "application/x-www-form-urlencoded'];
+        yield 'a form in 3.0' => ['3.0.3', ['application/x-www-form-urlencoded' => $object], 'application/x-www-form-urlencoded'];
+    }
+
+    /** @param array<string, mixed> $json */
+    #[DataProvider('jsonBodyProvider')]
+    public function aRequiredJsonBodyIsBridgedBesideAStream(array $json, ?array $schema): void
+    {
+        $operation = (new SpecIndex(['openapi' => '3.2.0', 'components' => ['mediaTypes' => ['Note' => ['schema' => ['type' => 'object']]]], 'paths' => ['/x' => ['post' => [
+            'operationId' => 'send',
+            'requestBody' => ['required' => true, 'content' => ['application/jsonl' => ['itemSchema' => ['type' => 'integer']], 'application/json' => $json]],
+        ]]]]))->get('send');
+
+        Assert::same($operation->requestBodySchema, $schema);
+        Assert::true($operation->requestBodyRequired);
+    }
+
+    public static function jsonBodyProvider(): iterable
+    {
+        yield 'a schema' => [['schema' => ['type' => 'object']], ['type' => 'object']];
+        yield 'a shared media type' => [['$ref' => '#/components/mediaTypes/Note'], ['type' => 'object']];
+        yield 'any JSON' => [['schema' => []], null];
+        yield 'no schema' => [[], null];
+    }
+
     public function summaryIsTheDescriptionWhenThereIsNone(): void
     {
         $index = new SpecIndex(['openapi' => '3.1.0', 'paths' => ['/x' => ['get' => ['operationId' => 'op', 'summary' => 'short']]]]);

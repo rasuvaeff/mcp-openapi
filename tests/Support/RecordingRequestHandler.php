@@ -20,6 +20,7 @@ final class RecordingRequestHandler implements RequestHandlerInterface
     public function __construct(
         private readonly int $statusCode = 200,
         private readonly string $body = '{"ok":true}',
+        private readonly string $contentType = 'application/json',
     ) {}
 
     #[\Override]
@@ -27,6 +28,6 @@ final class RecordingRequestHandler implements RequestHandlerInterface
     {
         $this->requests[] = $request;
 
-        return new Response($this->statusCode, ['Content-Type' => 'application/json'], $this->body);
+        return new Response($this->statusCode, ['Content-Type' => $this->contentType], $this->body);
     }
 }

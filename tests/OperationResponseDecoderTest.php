@@ -130,8 +130,45 @@ final class OperationResponseDecoderTest
         ];
     }
 
-    private function response(string $body): Response
+    #[DataProvider('sequenceTypeProvider')]
+    public function aStreamIsTextHoweverManyItemsItHas(string $contentType): void
     {
-        return new Response(200, [], new StubStream(content: $body));
+        $decoder = new OperationResponseDecoder();
+
+        foreach (["{\"a\":1}\n", "{\"a\":1}\n{\"a\":2}\n", ''] as $body) {
+            Assert::same($decoder->decode($this->response($body, $contentType), 'tool'), $body);
+        }
+    }
+
+    public static function sequenceTypeProvider(): iterable
+    {
+        yield 'JSON lines' => ['application/jsonl'];
+        yield 'x-ndjson' => ['application/x-ndjson'];
+        yield 'ndjson' => ['application/ndjson'];
+        yield 'json-seq' => ['application/json-seq'];
+        yield 'a structured suffix' => ['application/geo+json-seq'];
+        yield 'events' => ['text/event-stream'];
+        yield 'parameters and case' => ['Application/JSONL ; charset=utf-8'];
+    }
+
+    #[DataProvider('otherTypeProvider')]
+    public function anyOtherTypeIsStillDecoded(string $contentType): void
+    {
+        Assert::same((new OperationResponseDecoder())->decode($this->response('{"a":1}', $contentType), 'tool'), ['a' => 1]);
+    }
+
+    public static function otherTypeProvider(): iterable
+    {
+        yield 'none' => [''];
+        yield 'JSON' => ['application/json'];
+        yield 'a JSON suffix' => ['application/hal+json'];
+        yield 'text' => ['text/plain'];
+        yield 'a stream named in a parameter' => ['application/json; profile="application/jsonl"'];
+        yield 'a longer name' => ['application/jsonlines'];
+    }
+
+    private function response(string $body, string $contentType = ''): Response
+    {
+        return new Response(200, $contentType === '' ? [] : ['Content-Type' => $contentType], new StubStream(content: $body));
     }
 }

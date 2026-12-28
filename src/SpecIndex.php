@@ -311,7 +311,21 @@ final readonly class SpecIndex
             ];
         }
 
-        $body = $compiled->requestBody['content']['application/json']['schema'] ?? null;
+        $content = $compiled->requestBody['content'] ?? [];
+        $json = $content['application/json'] ?? null;
+        $bodyRequired = ($compiled->requestBody['required'] ?? false) === true;
+
+        // registered, the tool would have no `body` argument and every call
+        // would leave without the body the API requires
+        if ($bodyRequired && $json === null) {
+            throw new InvalidSpecException(sprintf(
+                'Operation "%s" requires a request body of "%s", and only "application/json" is bridged; expose a custom tool',
+                $operationId,
+                implode('", "', array_keys($content)),
+            ));
+        }
+
+        $body = $json['schema'] ?? null;
 
         return new Operation(
             operationId: $operationId,
@@ -320,7 +334,7 @@ final readonly class SpecIndex
             description: $compiled->description ?? $compiled->summary ?? '',
             parameters: $parameters,
             requestBodySchema: is_array($body) && $body !== [] ? $defs->inline($body) : null,
-            requestBodyRequired: ($compiled->requestBody['required'] ?? false) === true,
+            requestBodyRequired: $bodyRequired,
             outputSchema: (new OutputSchemaProjector())->project($compiled->responses),
             tags: $compiled->tags,
         );
