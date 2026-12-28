@@ -4,6 +4,10 @@
 
 - **Added:** `rasuvaeff/openapi-contract` ^0.21: an OpenAPI 3.2 document that
   declares streams (`itemSchema`) or multipart bodies read by position is accepted.
+- **Changed:** an allow-listed operation whose required request body has no
+  `application/json` (a form, multipart, a stream) is refused with
+  `InvalidSpecException` when the server is built. It was registered without a
+  `body` argument before, and every call was sent without the body.
 - **Fixed:** a response of `application/jsonl`, `application/x-ndjson`,
   `application/ndjson`, `application/json-seq`, `*+json-seq` or `text/event-stream`
   is always text. A stream of one JSON line was decoded before, so the type of the

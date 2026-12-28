@@ -85,7 +85,8 @@ handler самого приложения без сети; `httpClient` и `requ
 - документ — OpenAPI 3.0, 3.1 или 3.2, его компилирует
   [`rasuvaeff/openapi-contract`](https://github.com/rasuvaeff/openapi-contract);
   ссылки только локальные; `servers`, `security` и `webhooks` документа не читаются;
-- тело запроса только `application/json`; документ — JSON до 10 MiB.
+- тело запроса только `application/json`: операция, которой обязательно нужно другое,
+  отклоняется, необязательное тело не передаётся; документ — JSON до 10 MiB.
 
 Из документа OpenAPI 3.2 подключаются также операция `query` и операции из
 `additionalOperations`. `safeMethodsOnly` по-прежнему разрешает только `GET` и

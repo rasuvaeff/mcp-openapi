@@ -50,6 +50,9 @@ Or with Make: `make build`, `make cs-fix`, `make psalm`, `make test`,
 - **A stream is text, decided by the response's `Content-Type`.** One JSON line is
   a JSON document too: decoding it would make the result type depend on how many
   items came. A missing or any other type is still tried as JSON.
+- **A required body the bridge cannot send refuses the operation.** Look at the
+  `application/json` content entry, not at `requestBodySchema`: that is null for
+  a JSON body with an empty schema too.
 - **The two OpenAPI executors share `OperationRequestBuilder` and
   `OperationResponseDecoder` and must never grow transport-specific logic that
   the other one misses.** Everything a caller can observe before the send

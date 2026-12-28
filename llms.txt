@@ -92,6 +92,8 @@ $server = $factory->create([], [$configurator]);  // ServerConfiguratorInterface
 - OpenAPI 3.0, 3.1 and 3.2 documents. From 3.2 the `query` field of a path and
   `additionalOperations` are operations (the method is sent as spelled there);
   before 3.2 both are ignored as unknown fields.
+- A required request body without `application/json` (a form, multipart, a
+  stream) => `InvalidSpecException` at build time; an optional one is left out.
 - A path and a query parameter sharing one name, or a parameter named
   `body` alongside a request body => `InvalidSpecException` at build time
   (tool arguments are keyed by name only).
