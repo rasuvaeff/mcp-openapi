@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-28
 
 - **Added:** `rasuvaeff/openapi-contract` ^0.21: an OpenAPI 3.2 document that
-  declares streams (`itemSchema`) or multipart bodies read by position is accepted.
+  declares streams (`itemSchema`) or multipart bodies read by position is accepted (#12).
 - **Changed:** an allow-listed operation whose required request body has no
   `application/json` (a form, multipart, a stream) is refused with
   `InvalidSpecException` when the server is built. It was registered without a
