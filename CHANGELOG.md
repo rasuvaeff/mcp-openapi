@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Added:** `rasuvaeff/openapi-contract` ^0.21: an OpenAPI 3.2 document that
+  declares streams (`itemSchema`) or multipart bodies read by position is accepted.
+- **Fixed:** a response of `application/jsonl`, `application/x-ndjson`,
+  `application/ndjson`, `application/json-seq`, `*+json-seq` or `text/event-stream`
+  is always text. A stream of one JSON line was decoded before, so the type of the
+  result depended on the number of items.
+
 ## 0.1.4 — 2026-12-27
 
 - **Added:** OpenAPI 3.2 documents, on `rasuvaeff/openapi-contract` ^0.20. The

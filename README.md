@@ -91,6 +91,11 @@ From an OpenAPI 3.2 document the `query` operation of a path and those under
 `additionalOperations` are bridged too. `safeMethodsOnly` still allows `GET`
 only, `QUERY` included in what it refuses.
 
+A response stream (JSON lines, `json-seq`, server-sent events) is returned as text,
+however many items it has. The bridge reads it to the end and always asks for
+`application/json`: `maxResponseBytes` limits its size, not its duration, so do
+not allow-list an operation whose stream never ends.
+
 ### Components
 
 | Class | Role |

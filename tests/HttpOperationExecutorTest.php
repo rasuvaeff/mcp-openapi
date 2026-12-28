@@ -210,6 +210,13 @@ final class HttpOperationExecutorTest
         Assert::same($executor->execute($this->operation('getBlogTags'), []), 'plain text');
     }
 
+    public function aStreamOfOneLineIsReturnedAsText(): void
+    {
+        [$client] = $this->client(body: "{\"a\":1}\n", contentType: 'application/jsonl');
+
+        Assert::same($this->executor($client)->execute($this->operation('getBlogTags'), []), "{\"a\":1}\n");
+    }
+
     public function nonScalarArgumentForUrlParameterThrows(): void
     {
         Expect::exception(InvalidArgumentException::class);
@@ -1402,12 +1409,12 @@ final class HttpOperationExecutorTest
      *
      * @return array{ClientInterface, Captor<RequestInterface>}
      */
-    private function client(int $statusCode = 200, string $body = '{"ok":true}'): array
+    private function client(int $statusCode = 200, string $body = '{"ok":true}', string $contentType = 'application/json'): array
     {
         $client = Understudy::for(ClientInterface::class);
         $requests = Arg::captor(RequestInterface::class);
         when(fn() => $client->sendRequest($requests->capture()))
-            ->returns(new Response($statusCode, ['Content-Type' => 'application/json'], $body));
+            ->returns(new Response($statusCode, ['Content-Type' => $contentType], $body));
 
         return [$client, $requests];
     }

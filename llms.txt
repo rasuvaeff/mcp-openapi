@@ -83,6 +83,9 @@ $server = $factory->create([], [$configurator]);  // ServerConfiguratorInterface
   Delegated mode configures both ExecutionIdentityProviderInterface and
   DelegatedHeaderProviderInterface; identity is immutable, headers resolve per
   call, provider failure is fail-closed, raw MCP secrets are never passed.
+- A response stream (JSON lines, `json-seq`, server-sent events, by its
+  Content-Type) is returned as text, never decoded, and read to the end;
+  `max_response_bytes` caps its size, not its duration.
 - Unknown operationId => `UnknownOperationException` at build time.
 - Non-GET operation with `safeMethodsOnly` => `UnsafeOperationException`
   at build time; `QUERY` counts as non-GET.

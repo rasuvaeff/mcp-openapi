@@ -326,6 +326,13 @@ final class Psr15OperationExecutorTest
         Assert::same($this->executor($handler)->execute($this->operation('getBlogTags'), []), 'plain text');
     }
 
+    public function aStreamOfOneLineIsReturnedAsText(): void
+    {
+        $handler = new RecordingRequestHandler(body: "{\"a\":1}\n", contentType: 'application/jsonl');
+
+        Assert::same($this->executor($handler)->execute($this->operation('getBlogTags'), []), "{\"a\":1}\n");
+    }
+
     public function advertisedBodyOverTheCapIsRefusedWithoutReading(): void
     {
         // the stream THROWS on any read: the advertised-size rejection must

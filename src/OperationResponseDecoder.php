@@ -34,6 +34,15 @@ final readonly class OperationResponseDecoder
      */
     private const int JSON_MAX_DEPTH = 128;
 
+    /** Media types read item by item, beside every `+json-seq`. */
+    private const array SEQUENCE_MEDIA_TYPES = [
+        'application/jsonl',
+        'application/x-ndjson',
+        'application/ndjson',
+        'application/json-seq',
+        'text/event-stream',
+    ];
+
     /**
      * @param int $maxResponseBytes upper bound on the upstream response body this decoder will buffer
      * @param bool $opaqueErrors suppress the upstream error-body excerpt in failures — for
@@ -89,11 +98,24 @@ final readonly class OperationResponseDecoder
             ));
         }
 
+        // a stream of one line is a JSON document too: decoded, its result type
+        // would depend on how many items the upstream happened to send
+        if ($this->isSequence($response->getHeaderLine('Content-Type'))) {
+            return $body;
+        }
+
         try {
             return json_decode($body, associative: true, depth: self::JSON_MAX_DEPTH, flags: JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
             return $body;
         }
+    }
+
+    private function isSequence(string $contentType): bool
+    {
+        $mediaType = strtolower(trim(explode(';', $contentType)[0]));
+
+        return in_array($mediaType, self::SEQUENCE_MEDIA_TYPES, strict: true) || str_ends_with($mediaType, '+json-seq');
     }
 
     /**
