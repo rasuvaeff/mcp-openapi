@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 — 2026-12-31
+
+- **Changed:** requires `rasuvaeff/openapi-contract` ^1.0. The bridge and its API
+  are unchanged.
+- **Fixed:** a document with an `x-*` field inside `responses` whose value is not
+  an object is accepted; the field was read as a response and refused.
+
 ## 0.2.0 — 2026-12-28
 
 - **Added:** `rasuvaeff/openapi-contract` ^0.21: an OpenAPI 3.2 document that

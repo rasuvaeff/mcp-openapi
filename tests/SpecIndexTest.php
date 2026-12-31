@@ -50,6 +50,16 @@ final class SpecIndexTest
         Assert::true($operation->parameters[0]['required']);
     }
 
+    public function anExtensionFieldAmongTheResponsesIsNotAResponse(): void
+    {
+        $operation = (new SpecIndex(['openapi' => '3.1.0', 'info' => ['title' => 't', 'version' => '1'], 'paths' => ['/a' => ['get' => [
+            'operationId' => 'getA',
+            'responses' => ['x-stable' => true, '200' => ['description' => 'ok', 'content' => ['application/json' => ['schema' => ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]]]]]],
+        ]]]]))->get('getA');
+
+        Assert::same($operation->outputSchema['properties'] ?? null, ['id' => ['type' => 'integer']]);
+    }
+
     public function resolvesRequestBodyRef(): void
     {
         $operation = (new SpecIndex(OpenApiFixture::spec()))->get('createSubscriber');

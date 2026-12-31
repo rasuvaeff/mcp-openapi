@@ -26,7 +26,7 @@ a PSR-18 client (or a PSR-15 handler) and PSR-17 factories are enough. Using Yii
 |---|---|
 | PHP | 8.3 – 8.6 |
 | `rasuvaeff/mcp` | `^0.1` |
-| `rasuvaeff/openapi-contract` | `^0.19` |
+| `rasuvaeff/openapi-contract` | `^1.0` |
 | PSR-17 implementation | any |
 | PSR-18 client | for HTTP execution or a URL spec |
 
