@@ -76,7 +76,7 @@ final readonly class OpenApiConfiguratorResolver
         }
 
         if ($executorMode === 'psr15' && $inProcessHandlerClass === '') {
-            throw new LogicException('openapi.executor "psr15" requires openapi.handler (a Psr\Http\Server\RequestHandlerInterface class)');
+            throw new LogicException('openapi.executor "psr15" requires openapi.handler (a ' . RequestHandlerInterface::class . ' class)');
         }
 
         if ($executorMode === 'http' && ($inProcessHandlerClass !== '' || $requestAttributesClass !== '' || $inProcessScopeClass !== '')) {

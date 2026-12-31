@@ -26,7 +26,7 @@
 |---|---|
 | PHP | 8.3 – 8.6 |
 | `rasuvaeff/mcp` | `^0.1` |
-| `rasuvaeff/openapi-contract` | `^0.19` |
+| `rasuvaeff/openapi-contract` | `^1.0` |
 | Реализация PSR-17 | любая |
 | PSR-18 клиент | для HTTP-исполнения или спецификации по URL |
 
